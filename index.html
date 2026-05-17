@@ -1,0 +1,177 @@
+<script>
+    // Banco de Reactivos USICAMM 2026 adaptado (Incluye reactivo Inline / Completar)
+    const reactivosBanco = [
+        {
+            id: 1,
+            eje: "nem",
+            ejeTexto: "Nueva Escuela Mexicana y Normatividad",
+            // Usamos [___] para indicar dónde se posicionará el elemento inline
+            pregunta: "De acuerdo con el Plan de Estudio de la NEM, el proceso de la [___] permite a las y los docentes ejercer su autonomía profesional para contextualizar los contenidos nacionales y adaptarlos a las necesidades de su comunidad escolar.",
+            esInline: true,
+            opciones: [
+                { id: "A", texto: "evaluación sumativa" },
+                { id: "B", texto: "dosificación anual fija" },
+                { id: "C", texto: "contextualización y codiseño", correcta: true }
+            ],
+            retroCorrecta: "¡Correcto! El **codiseño** es el proceso fundamental donde el colectivo docente toma los contenidos del Programa Sintético y los contextualiza (Programa Analítico) ejerciendo su autonomía profesional.",
+            retroIncorrecta: "Incorrecto. La opción A se refiere al registro de calificaciones. La opción B representa un enfoque rígido y tradicional que contradice la flexibilidad curricular y la autonomía que promueve la Nueva Escuela Mexicana."
+        },
+        {
+            id: 2,
+            eje: "gestion",
+            ejeTexto: "Gestión Escolar y Consejo Técnico",
+            pregunta: "En una escuela primaria urbana, los resultados del diagnóstico integral arrojan un rezago significativo en operaciones básicas y comprensión lectora en el segundo ciclo. Al diseñar el Programa Escolar de Mejora Continua (PEMC), ¿cuál de las siguientes acciones del Consejo Técnico Escolar se alinea correctamente con una gestión escolar participativa y transformadora?",
+            esInline: false,
+            opciones: [
+                { id: "A", texto: "Establecer objetivos y metas medibles de manera consensuada, delegando comisiones equitativas al colectivo docente y diseñando un mecanismo de seguimiento sistemático.", correcta: true },
+                { id: "B", texto: "Que la dirección escolar redacte el plan en su totalidad de forma unilateral para optimizar tiempos y que los maestros únicamente firmen de enterados." },
+                { id: "C", texto: "Suspender las clases de educación física y artes durante el ciclo escolar para focalizar ese tiempo exclusivamente en la enseñanza de matemáticas y español." }
+            ],
+            retroCorrecta: "¡Correcto! Una gestión escolar efectiva bajo las directrices del CTE implica liderazgo democrático, construcción colaborativa de metas (PEMC), corresponsabilidad y un seguimiento claro de las acciones sin fragmentar el currículo integral.",
+            retroIncorrecta: "Incorrecto. La opción B anula la naturaleza horizontal e inclusiva del Consejo Técnico Escolar. La opción C es una práctica pedagógicamente incorrecta que vulnera el principio de Excelencia y Educación Integral."
+        }
+    ];
+
+    let preguntasFiltradas = [...reactivosBanco];
+    let indiceActual = 0;
+    let aciertos = 0;
+    let respondido = false;
+
+    function initQuiz() {
+        indiceActual = 0;
+        aciertos = 0;
+        respondido = false;
+        document.getElementById('results-container').style.display = 'none';
+        document.getElementById('quiz-header').style.display = 'block';
+        document.getElementById('quiz-container').style.display = 'block';
+        document.getElementById('filters-container').style.display = 'block';
+        showQuestion();
+    }
+
+    function filterQuestions() {
+        const value = document.getElementById('eje-filter').value;
+        if (value === 'todos') {
+            preguntasFiltradas = [...reactivosBanco];
+        } else {
+            preguntasFiltradas = reactivosBanco.filter(q => q.eje === value);
+        }
+        initQuiz();
+    }
+
+    function showQuestion() {
+        respondido = false;
+        document.getElementById('btn-next').style.display = 'none';
+        
+        const feedbackBox = document.getElementById('feedback-box');
+        feedbackBox.className = "feedback";
+        feedbackBox.innerHTML = "";
+
+        if (preguntasFiltradas.length === 0) {
+            document.getElementById('question-card').innerHTML = "<p style='text-align:center; font-weight:bold;'>No hay reactivos cargados para este eje temático.</p>";
+            document.getElementById('quiz-header').style.display = 'none';
+            return;
+        }
+
+        document.getElementById('question-number').innerText = `Pregunta ${indiceActual + 1} de ${preguntasFiltradas.length}`;
+        document.getElementById('score-display').innerText = `Aciertos: ${aciertos}`;
+        const progreso = ((indiceActual) / preguntasFiltradas.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progreso}%`;
+
+        const q = preguntasFiltradas[indiceActual];
+        document.getElementById('question-tag').innerText = q.ejeTexto;
+
+        // LÓGICA REACCIÓN INLINE: Si el reactivo es inline, sustituye el [___] por una etiqueta resaltada
+        if (q.esInline) {
+            document.getElementById('question-text').innerHTML = q.pregunta.replace("[___]", "<span id='inline-space' style='border-bottom: 2px dashed var(--secondary); padding: 0 15px; color: var(--secondary); font-weight: bold;'>_______</span>");
+        } else {
+            document.getElementById('question-text').innerText = q.pregunta;
+        }
+
+        const optionsList = document.getElementById('options-list');
+        optionsList.innerHTML = "";
+
+        q.opciones.forEach(opcion => {
+            const li = document.createElement('li');
+            li.className = "option-item";
+            
+            const btn = document.createElement('button');
+            btn.className = "option-btn";
+            btn.innerHTML = `<strong>${opcion.id})</strong> ${opcion.texto}`;
+            btn.onclick = () => checkAnswer(btn, opcion.correct, q, opcion.texto);
+            
+            li.appendChild(btn);
+            optionsList.appendChild(li);
+        });
+    }
+
+    function checkAnswer(btnSeleccionado, esCorrecta, reactivoCompleto, textoOpcion) {
+        if (respondido) return;
+        respondido = true;
+
+        const botones = document.querySelectorAll('.option-btn');
+        botones.forEach(b => b.disabled = true);
+
+        const feedbackBox = document.getElementById('feedback-box');
+
+        // Si es un reactivo inline, colocamos dinámicamente el texto seleccionado en el hueco
+        if (reactivoCompleto.esInline) {
+            const espacioInline = document.getElementById('inline-space');
+            if (espacioInline) {
+                espacioInline.innerText = ` ${textoOpcion.toUpperCase()} `;
+                espacioInline.style.borderBottom = esCorrecta ? "2px solid var(--success)" : "2px solid var(--danger)";
+                espacioInline.style.color = esCorrecta ? "var(--success)" : "var(--danger)";
+            }
+        }
+
+        if (esCorrecta) {
+            btnSeleccionado.classList.add('correct');
+            aciertos++;
+            document.getElementById('score-display').innerText = `Aciertos: ${aciertos}`;
+            
+            feedbackBox.className = "feedback feedback-correct show";
+            feedbackBox.innerHTML = `<strong>¡EXCELENTE DECISIÓN DOCENTE!</strong><br>${reactivoCompleto.retroCorrecta}`;
+        } else {
+            btnSeleccionado.classList.add('incorrect');
+            
+            botones.forEach(b => {
+                if (b.innerText.includes(') ') && reactivoCompleto.opciones.find(o => o.correct).texto === b.innerText.split(') ')[1]) {
+                    b.classList.add('correct');
+                }
+            });
+
+            feedbackBox.className = "feedback feedback-incorrect show";
+            feedbackBox.innerHTML = `<strong>RESPUESTA INCORRECTA:</strong><br>${reactivoCompleto.retroIncorrecta}<br><br><em>Sustento pedagógico:</em> ${reactivoCompleto.retroCorrecta}`;
+        }
+
+        document.getElementById('btn-next').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        indiceActual++;
+        if (indiceActual < preguntasFiltradas.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz-header').style.display = 'none';
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('filters-container').style.display = 'none';
+        
+        const resultsContainer = document.getElementById('results-container');
+        resultsContainer.style.display = 'block';
+
+        const porcentaje = preguntasFiltradas.length > 0 ? Math.round((aciertos / preguntasFiltradas.length) * 100) : 0;
+        
+        document.getElementById('final-score').innerText = `${porcentaje}%`;
+        document.getElementById('results-summary').innerText = `Lograste responder correctamente ${aciertos} de ${preguntasFiltradas.length} reactivos analizados.`;
+    }
+
+    function restartQuiz() {
+        initQuiz();
+    }
+
+    window.onload = initQuiz;
+</script>
