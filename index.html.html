@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador USICAMM 2026 - Primaria (NEM)</title>
+    <style>
+        :root {
+            --primary: #621132;
+            --secondary: #9D2449;
+            --accent: #D4C19C;
+            --success: #28a745;
+            --danger: #dc3545;
+            --gray-light: #f8f9fa;
+            --text-dark: #333333;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            color: var(--text-dark);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        header {
+            text-align: center;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+
+        h1 { color: var(--primary); margin: 0; font-size: 24px; }
+        h2 { color: var(--secondary); font-size: 18px; margin-top: 5px; }
+
+        .filters {
+            background: var(--gray-light);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #e2e8f0;
+        }
+
+        label { font-weight: bold; margin-right: 10px; color: var(--primary); }
+        select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #cbd5e1;
+            font-size: 14px;
+            width: 100%;
+            max-width: 400px;
+            background-color: white;
+        }
+
+        .progress-bar-container {
+            background: #e2e8f0;
+            height: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            background: var(--secondary);
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .card {
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: #fff;
+        }
+
+        .tag {
+            display: inline-block;
+            background: var(--accent);
+            color: #000;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .question-text {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+
+        .options-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .option-item {
+            margin-bottom: 10px;
+        }
+
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 15px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+            color: var(--text-dark);
+        }
+
+        .option-btn:hover:not(:disabled) {
+            background: #f1f5f9;
+            border-color: var(--secondary);
+        }
+
+        .option-btn:disabled { 
+            cursor: not-allowed;
+        }
+
+        /* Forzar visualización de colores en botones bloqueados */
+        .option-btn.correct:disabled, .option-btn.correct {
+            background-color: #d4edda !important;
+            border-color: var(--success) !important;
+            color: #155724 !important;
+            font-weight: bold;
+        }
+
+        .option-btn.incorrect:disabled, .option-btn.incorrect {
+            background-color: #f8d7da !important;
+            border-color: var(--danger) !important;
+            color: #721c24 !important;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .feedback.show { display: block; }
+        .feedback-correct { background-color: #d4edda; border-left: 5px solid var(--success); color: #155724; }
+        .feedback-incorrect { background-color: #f8d7da; border-left: 5px solid var(--danger); color: #721c24; }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .btn-next {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            display: none;
+        }
+
+        .btn-next:hover { background-color: var(--secondary); }
+
+        .results-screen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 20px auto;
+        }
+
+        .btn-restart {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Simulador de Admisión Docente USICAMM 2026</h1>
+        <h2>Educación Primaria · Enfoque Nueva Escuela Mexicana</h2>
+    </header>
+
+    <!-- Sección de Filtros -->
+    <div class="filters" id="filters-container">
+        <label for="eje-filter">Filtrar por Eje Temático:</label>
+        <select id="eje-filter" onchange="filterQuestions()">
+            <option value="todos">Todos los ejes temáticos</option>
+            <option value="nem">Nueva Escuela Mexicana y Normatividad</option>
+            <option value="gestion">Gestión Escolar y Consejo Técnico</option>
+            <option value="inclusion">Inclusión, Equidad y Derechos Humanos</option>
+            <option value="didactica">Estrategias Didácticas y Evaluación Formativa</option>
+        </select>
+    </div>
+
+    <!-- Barra de Progreso y Estadísticas -->
+    <div id="quiz-header">
+        <div class="stats">
+            <span id="question-number">Pregunta 1 de X</span>
+            <span id="score-display">Aciertos: 0</span>
+        </div>
+        <div class="progress-bar-container">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+    </div>
+
+    <!-- Contenedor del Reactivo -->
+    <div id="quiz-container">
+        <div class="card" id="question-card">
+            <span class="tag" id="question-tag">Eje</span>
+            <div class="question-text" id="question-text">Cargando reactivo...</div>
+            <ul class="options-list" id="options-list"></ul>
+            <div class="feedback" id="feedback-box"></div>
+        </div>
+        <div class="actions">
+            <button class="btn-next" id="btn-next" onclick="nextQuestion()">Siguiente Pregunta</button>
+        </div>
+    </div>
+
+    <!-- Pantalla de Resultados Finales -->
+    <div id="results-container" class="results-screen" style="display: none;">
+        <h2>¡Evaluación Finalizada!</h2>
+        <p>Este es el resultado de tu desempeño:</p>
+        <div class="score-circle" id="final-score">0%</div>
+        <p id="results-summary">Aciertos: 0 de 0</p>
+        <button class="btn-restart" onclick="restartQuiz()">Volver a Intentar</button>
+    </div>
+</div>
+
+<script>
+    // Banco completo de preguntas con indexación robusta por IDs
+    const reactivosBanco = [
+        {
+            id: 1,
+            eje: "nem",
+            ejeTexto: "Nueva Escuela Mexicana y Normatividad",
+            pregunta: "De acuerdo con el Plan de Estudio de la NEM, el proceso de la [___] permite a las y los docentes ejercer su autonomía profesional para contextualizar los contenidos nacionales y adaptarlos a las necesidades de su comunidad escolar.",
+            esInline: true,
+            opciones: [
+                { id: "A", texto: "evaluación sumativa tradicional" },
+                { id: "B", texto: "dosificación anual estandarizada" },
+                { id: "C", texto: "contextualización y codiseño" }
+            ],
+            correctaId: "C",
+            retroCorrecta: "¡Correcto! El **codiseño** es el mecanismo medular mediante el cual el colectivo docente toma los contenidos del Programa Sintético y los contextualiza (Programa Analítico) ejerciendo su legítima autonomía profesional.",
+            retroIncorrecta: "Incorrecto. La opción A describe los procesos tradicionales de medición cuantitativa. La opción B representa un esquema técnico centralizado que contradice la flexibilidad y territorialidad de la NEM."
+        },
+        {
+            id: 2,
+            eje: "gestion",
+            ejeTexto: "Gestión Escolar y Consejo Técnico",
+            pregunta: "En una escuela primaria urbana, el diagnóstico integral arroja rezago en comprensión lectora. Al diseñar la ruta de mejora en el Consejo Técnico Escolar, ¿cuál acción se alinea a una gestión democrática y transformadora?",
+            esInline: false,
+            opciones: [
+                { id: "A", texto: "Establecer objetivos y metas medibles de manera consensuada con el colectivo docente, delegando responsabilidades equitativas." },
+                { id: "B", texto: "Que la dirección escolar dicte las actividades unilateralmente para agilizar el tiempo administrativo." },
+                { id: "C", texto: "Suspender áreas artísticas para duplicar las horas asignadas de español en todos los grados." }
+            ],
+            correctaId: "A",
+            retroCorrecta: "¡Correcto! Las directrices del CTE mandatan un liderazgo colaborativo, donde los acuerdos se construyan de manera horizontal para generar corresponsabilidad en el centro escolar.",
+            retroIncorrecta: "Incorrecto. La opción B destruye el propósito colectivo del CTE. La opción C fragmenta y violenta el principio constitucional de Educación Integral del estudiante."
+        },
+        {
+            id: 3,
+            eje: "inclusion",
+            ejeTexto: "Inclusión, Equidad y Derechos Humanos",
+            pregunta: "A un aula de 4º grado ingresa un alumno con discapacidad motriz. ¿Qué acción pedagógica inicial debe realizar el docente para atenderlo con base en el enfoque inclusivo de la NEM?",
+            esInline: false,
+            opciones: [
+                { id: "A", texto: "Identificar las Barreras para el Aprendizaje y la Participación (BAP) en el entorno escolar y diseñar ajustes razonables en su planeación." },
+                { id: "B", texto: "Pedir al padre de familia que lo acompañe a todas las clases para que se encargue de sus traslados y cuidados." },
+                { id: "C", texto: "Asignarle tareas manuales sencillas en una mesa aislada para que no sufra estrés frente a las demandas grupales." }
+            ],
+            correctaId: "A",
+            retroCorrecta: "¡Correcto! El enfoque social de la inclusión obliga a eliminar el foco en la 'deficiencia' del alumno y centrarse en neutralizar las **BAP** del contexto a través de **Ajustes Razonables**.",
+            retroIncorrecta: "Incorrecto. La opción B traslada la obligación de accesibilidad escolar a la familia. La opción C segrega y minimiza el potencial del alumno, violando su derecho constitucional a la equidad."
+        }
+    ];
+
+    let preguntasFiltradas = [...reactivosBanco];
+    let indiceActual = 0;
+    let aciertos = 0;
+    let respondido = false;
+
+    function initQuiz() {
+        indiceActual = 0;
+        aciertos = 0;
+        respondido = false;
+        document.getElementById('results-container').style.display = 'none';
+        document.getElementById('quiz-header').style.display = 'block';
+        document.getElementById('quiz-container').style.display = 'block';
+        document.getElementById('filters-container').style.display = 'block';
+        showQuestion();
+    }
+
+    function filterQuestions() {
+        const value = document.getElementById('eje-filter').value;
+        if (value === 'todos') {
+            preguntasFiltradas = [...reactivosBanco];
+        } else {
+            preguntasFiltradas = reactivosBanco.filter(q => q.eje === value);
+        }
+        initQuiz();
+    }
+
+    function showQuestion() {
+        respondido = false;
+        document.getElementById('btn-next').style.display = 'none';
+        
+        const feedbackBox = document.getElementById('feedback-box');
+        feedbackBox.className = "feedback";
+        feedbackBox.innerHTML = "";
+
+        if (preguntasFiltradas.length === 0) {
+            document.getElementById('question-card').innerHTML = "<p style='text-align:center; font-weight:bold;'>No hay reactivos cargados para este eje temático.</p>";
+            document.getElementById('quiz-header').style.display = 'none';
+            return;
+        }
+
+        document.getElementById('question-number').innerText = `Pregunta ${indiceActual + 1} de ${preguntasFiltradas.length}`;
+        document.getElementById('score-display').innerText = `Aciertos: ${aciertos}`;
+        
+        const progreso = (indiceActual / preguntasFiltradas.length) * 100;
+        document.getElementById('progress-bar').style.width = `${progreso}%`;
+
+        const q = preguntasFiltradas[indiceActual];
+        document.getElementById('question-tag').innerText = q.ejeTexto;
+
+        // Renderizado Dinámico Inline
+        if (q.esInline) {
+            document.getElementById('question-text').innerHTML = q.pregunta.replace("[___]", "<span id='inline-space' style='border-bottom: 2px dashed var(--secondary); padding: 0 10px; color: var(--secondary); font-weight: bold;'>_______</span>");
+        } else {
+            document.getElementById('question-text').innerText = q.pregunta;
+        }
+
+        const optionsList = document.getElementById('options-list');
+        optionsList.innerHTML = "";
+
+        q.opciones.forEach(opcion => {
+            const li = document.createElement('li');
+            li.className = "option-item";
+            
+            const btn = document.createElement('button');
+            btn.className = "option-btn";
+            btn.setAttribute('data-id', opcion.id);
+            btn.innerHTML = `<strong>${opcion.id})</strong> ${opcion.texto}`;
+            btn.onclick = () => checkAnswer(opcion.id, q);
+            
+            li.appendChild(btn);
+            optionsList.appendChild(li);
+        });
+    }
+
+    function checkAnswer(idSeleccionado, reactivoCompleto) {
+        if (respondido) return;
+        respondido = true;
+
+        const botones = document.querySelectorAll('.option-btn');
+        botones.forEach(b => b.disabled = true);
+
+        const feedbackBox = document.getElementById('feedback-box');
+        const esCorrecta = (idSeleccionado === reactivoCompleto.correctaId);
+        
+        const opcionSeleccionada = reactivoCompleto.opciones.find(o => o.id === idSeleccionado);
+
+        // Actualizar el espacio inline si aplica
+        if (reactivoCompleto.esInline) {
+            const espacioInline = document.getElementById('inline-space');
+            if (espacioInline) {
+                espacioInline.innerText = ` ${opcionSeleccionada.texto.toUpperCase()} `;
+                espacioInline.style.borderBottom = esCorrecta ? "2px solid var(--success)" : "2px solid var(--danger)";
+                espacioInline.style.color = esCorrecta ? "var(--success)" : "var(--danger)";
+            }
+        }
+
+        // Marcar visualmente botones de respuesta
+        botones.forEach(b => {
+            const bId = b.getAttribute('data-id');
+            if (bId === reactivoCompleto.correctaId) {
+                b.classList.add('correct');
+            } else if (bId === idSeleccionado && !esCorrecta) {
+                b.classList.add('incorrect');
+            }
+        });
+
+        // Mostrar retroalimentaciones estructuradas
+        if (esCorrecta) {
+            aciertos++;
+            document.getElementById('score-display').innerText = `Aciertos: ${aciertos}`;
+            feedbackBox.className = "feedback feedback-correct show";
+            feedbackBox.innerHTML = `<strong>¡EXCELENTE DECISIÓN DOCENTE!</strong><br>${reactivoCompleto.retroCorrecta}`;
+        } else {
+            feedbackBox.className = "feedback feedback-incorrect show";
+            feedbackBox.innerHTML = `<strong>RESPUESTA INCORRECTA:</strong><br>${reactivoCompleto.retroIncorrecta}<br><br><em>Sustento normativo:</em> ${reactivoCompleto.retroCorrecta}`;
+        }
+
+        document.getElementById('btn-next').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        indiceActual++;
+        if (indiceActual < preguntasFiltradas.length) {
+            showQuestion();
+        } else {
+            showResults();
+        }
+    }
+
+    function showResults() {
+        document.getElementById('quiz-header').style.display = 'none';
+        document.getElementById('quiz-container').style.display = 'none';
+        document.getElementById('filters-container').style.display = 'none';
+        
+        const resultsContainer = document.getElementById('results-container');
+        resultsContainer.style.display = 'block';
+
+        const porcentaje = preguntasFiltradas.length > 0 ? Math.round((aciertos / preguntasFiltradas.length) * 100) : 0;
+        
+        document.getElementById('final-score').innerText = `${porcentaje}%`;
+        document.getElementById('results-summary').innerText = `Lograste responder correctamente ${aciertos} de ${preguntasFiltradas.length} reactivos analizados.`;
+    }
+
+    function restartQuiz() {
+        initQuiz();
+    }
+
+    window.onload = initQuiz;
+</script>
+</body>
+</html>
